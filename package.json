@@ -1,6 +1,6 @@
 {
-  "name": "vscode-cfml",
-  "displayName": "CFML",
+  "name": "vscode-cfml-cfc",
+  "displayName": "CFML - CFC",
   "description": "CFML language",
   "version": "0.5.5",
   "preview": true,

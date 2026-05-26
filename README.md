@@ -1,10 +1,13 @@
-# VS Code CFML
+# CFML - CFC
 
-[![VS Marketplace](https://vsmarketplacebadge.apphb.com/version-short/KamasamaK.vscode-cfml.svg)](https://marketplace.visualstudio.com/items?itemName=KamasamaK.vscode-cfml)
-[![Open VSX](https://img.shields.io/open-vsx/v/KamasamaK/vscode-cfml)](https://open-vsx.org/extension/KamasamaK/vscode-cfml)
+[![Version](https://img.shields.io/badge/version-0.5.5-blue.svg)](https://github.com/hilsojunior/cfml-cfc)
+[![License](https://img.shields.io/github/license/hilsojunior/cfml-cfc)](https://github.com/hilsojunior/cfml-cfc/blob/master/LICENSE)
 [![cfml](https://img.shields.io/badge/cfml-ide-blue.svg?logo=slack&labelColor=555555)](https://cfml-slack.herokuapp.com)
 
 An extension for Visual Studio Code to assist in development with CFML.
+
+> [!NOTE]
+> This project is a fork of the original [`KamasamaK/vscode-cfml`](https://github.com/KamasamaK/vscode-cfml) extension, which is no longer being updated. We created this copy to actively maintain it, add new features, and continue its development.
 
 ## Acknowledgements
 
