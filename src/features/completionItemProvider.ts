@@ -26,8 +26,9 @@ import { MyMap, MySet } from "../utils/collections";
 import { getCfScriptRanges, isInCss, isInRanges } from "../utils/contextUtil";
 import { DocumentPositionStateContext, getDocumentPositionStateContext } from "../utils/documentUtil";
 import { CFMLMapping, filterComponents, filterDirectories, resolveDottedPaths, resolveRootPath } from "../utils/fileUtil";
+import { MemberFunction } from "../entities/globals";
 import { equalsIgnoreCase, escapeMarkdown, textToMarkdownString } from "../utils/textUtil";
-import { getAllGlobalFunctions, getAllGlobalTags, getComponent, getGlobalTag } from "./cachedEntities";
+import { getAllGlobalFunctions, getAllGlobalTags, getComponent, getGlobalTag, getMemberFunctions } from "./cachedEntities";
 
 const snippets: Snippets = require("../../snippets/snippets.json");
 
@@ -424,7 +425,19 @@ export default class CFMLCompletionItemProvider implements CompletionItemProvide
                 }
               }
 
-              // TODO: Add member functions based on foundVar.dataType
+              const memberFunctions = getMemberFunctions(foundVar.dataType);
+              memberFunctions.filter((memberFunc: MemberFunction) => {
+                return currentWordMatches(memberFunc.name);
+              }).forEach((memberFunc: MemberFunction) => {
+                result.push(createNewProposal(
+                  memberFunc.name,
+                  CompletionItemKind.Method,
+                  {
+                    detail: constructSyntaxString(memberFunc),
+                    description: memberFunc.description
+                  }
+                ));
+              });
             }
           }
         }

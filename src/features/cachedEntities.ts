@@ -1,7 +1,8 @@
 import * as path from "path";
 import { ConfigurationTarget, extensions, ProgressLocation, TextDocument, Uri, window, workspace, WorkspaceConfiguration } from "vscode";
 import { Component, ComponentsByName, ComponentsByUri, COMPONENT_EXT, COMPONENT_FILE_GLOB, parseComponent } from "../entities/component";
-import { GlobalFunction, GlobalFunctions, GlobalTag, GlobalTags } from "../entities/globals";
+import { DataType } from "../entities/dataType";
+import { GlobalFunction, GlobalFunctions, GlobalTag, GlobalTags, MemberFunction, MemberFunctionsByType } from "../entities/globals";
 import { Scope } from "../entities/scope";
 import { ComponentFunctions, UserFunction, UserFunctionByUri, UserFunctionsByName } from "../entities/userFunction";
 import { parseVariableAssignments, Variable, VariablesByUri } from "../entities/variable";
@@ -16,7 +17,7 @@ let allGlobalEntityDefinitions = new MyMap<string, CFDocsDefinitionInfo>();
 
 let allGlobalFunctions: GlobalFunctions = {};
 let allGlobalTags: GlobalTags = {};
-// let allMemberFunctions: MemberFunctionsByType = new MyMap<DataType, Set<MemberFunction>>();
+let allMemberFunctions: MemberFunctionsByType = new MyMap<DataType, Set<MemberFunction>>();
 
 let allComponentsByUri: ComponentsByUri = {};
 let allComponentsByName: ComponentsByName = {};
@@ -82,6 +83,37 @@ export function getAllGlobalFunctions(): GlobalFunctions {
  */
 export function clearAllGlobalFunctions(): void {
   allGlobalFunctions = {};
+  clearAllMemberFunctions();
+}
+
+/**
+ * Sets the given member function object into cache
+ * @param dataType The data type the member function belongs to
+ * @param memberFunction The member function object to cache
+ */
+export function setMemberFunction(dataType: DataType, memberFunction: MemberFunction): void {
+  if (!allMemberFunctions.has(dataType)) {
+    allMemberFunctions.set(dataType, new Set<MemberFunction>());
+  }
+  allMemberFunctions.get(dataType).add(memberFunction);
+}
+
+/**
+ * Retrieves all cached member functions for a given data type
+ * @param dataType The data type for which to retrieve member functions
+ */
+export function getMemberFunctions(dataType: DataType): MemberFunction[] {
+  if (allMemberFunctions.has(dataType)) {
+    return Array.from(allMemberFunctions.get(dataType));
+  }
+  return [];
+}
+
+/**
+ * Clears all cached member functions
+ */
+export function clearAllMemberFunctions(): void {
+  allMemberFunctions = new MyMap<DataType, Set<MemberFunction>>();
 }
 
 /**

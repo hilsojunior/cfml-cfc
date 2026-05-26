@@ -1,5 +1,5 @@
 import { DataType } from "../../entities/dataType";
-import { GlobalFunction, GlobalTag } from "../../entities/globals";
+import { GlobalFunction, GlobalTag, MemberFunction } from "../../entities/globals";
 import { Parameter } from "../../entities/parameter";
 import { Signature } from "../../entities/signature";
 import { equalsIgnoreCase } from "../textUtil";
@@ -354,5 +354,69 @@ export class CFDocsDefinitionInfo {
    */
   public static async isIdentifier(name: string): Promise<boolean> {
     return (CFDocsDefinitionInfo.isFunctionName(name) || CFDocsDefinitionInfo.isTagName(name));
+  }
+
+  /**
+   * Returns whether this object has member function syntax
+   */
+  public hasMemberFunction(): boolean {
+    return !!this.member;
+  }
+
+  /**
+   * Returns the DataType that this member function applies to, and the member function name.
+   */
+  public getMemberInfo(): [DataType, string] | undefined {
+    if (!this.member) {
+      return undefined;
+    }
+
+    const memberPattern = /^([a-zA-Z0-9_]+)\.([a-zA-Z0-9_]+)\s*\((.*)\)$/;
+    const match = memberPattern.exec(this.member);
+    if (!match) {
+      return undefined;
+    }
+
+    const typePrefix = match[1].toLowerCase();
+    const memberName = match[2];
+
+    let dataType = DataType.Any;
+    if (typePrefix.includes("array")) {
+      dataType = DataType.Array;
+    } else if (typePrefix.includes("struct")) {
+      dataType = DataType.Struct;
+    } else if (typePrefix === "str" || typePrefix === "string" || typePrefix === "list") {
+      dataType = DataType.String;
+    } else if (typePrefix.includes("query")) {
+      dataType = DataType.Query;
+    } else if (typePrefix.includes("xml")) {
+      dataType = DataType.XML;
+    } else if (typePrefix.includes("date") || typePrefix.includes("time")) {
+      dataType = DataType.Date;
+    } else if (typePrefix.includes("num") || typePrefix === "number" || typePrefix === "int" || typePrefix === "double" || typePrefix === "float") {
+      dataType = DataType.Numeric;
+    }
+
+    return [dataType, memberName];
+  }
+
+  /**
+   * Returns a MemberFunction object based on this object
+   */
+  public toMemberFunction(dataType: DataType, memberName: string): MemberFunction {
+    const globalFunc = this.toGlobalFunction();
+    const signatures: Signature[] = globalFunc.signatures.map((sig: Signature) => {
+      return {
+        parameters: sig.parameters.slice(1) // Omit the first parameter
+      };
+    });
+
+    return {
+      name: memberName,
+      syntax: this.member,
+      description: globalFunc.description,
+      returntype: globalFunc.returntype,
+      signatures: signatures
+    };
   }
 }

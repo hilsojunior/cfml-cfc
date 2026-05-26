@@ -2,6 +2,10 @@
 
 All notable changes to the CFML extension will be documented in this file.
 
+## [0.5.5] - 2026-05-26
+
+- Added support for native member functions (autocompletion, signature help, and hover documentation)
+
 ## [0.5.4] - 2022-01-05
 
 - Improved grammar

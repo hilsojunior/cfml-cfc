@@ -12,6 +12,7 @@ export async function refreshGlobalDefinitionCache(): Promise<void> {
   cachedEntity.clearAllGlobalFunctions();
   cachedEntity.clearAllGlobalTags();
   cachedEntity.clearAllGlobalEntityDefinitions();
+  cachedEntity.clearAllMemberFunctions();
 
   const cfmlGlobalDefinitionsSettings: WorkspaceConfiguration = workspace.getConfiguration("cfml.globalDefinitions");
   if (cfmlGlobalDefinitionsSettings.get<string>("source") === "cfdocs") {

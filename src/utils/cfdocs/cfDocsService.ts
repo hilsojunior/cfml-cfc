@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import request from "request";
 import { commands, Position, Range, TextDocument, TextLine, Uri, window, workspace, WorkspaceConfiguration, TextEditor } from "vscode";
+import { DataType } from "../../entities/dataType";
 import { getFunctionSuffixPattern } from "../../entities/function";
 import { GlobalEntity } from "../../entities/globals";
 import { getTagPrefixPattern } from "../../entities/tag";
@@ -193,7 +194,13 @@ export default class CFDocsService {
     const userEngine: CFMLEngine = new CFMLEngine(userEngineName, cfmlEngineSettings.get<string>("version"));
     if (definition.type === "function" && definition.isCompatible(userEngine)) {
       cachedEntity.setGlobalFunction(definition.toGlobalFunction());
-      // TODO: Add member function also
+      if (definition.hasMemberFunction()) {
+        const memberInfo = definition.getMemberInfo();
+        if (memberInfo) {
+          const [dataType, memberName]: [DataType, string] = memberInfo;
+          cachedEntity.setMemberFunction(dataType, definition.toMemberFunction(dataType, memberName));
+        }
+      }
       cachedEntity.setGlobalEntityDefinition(definition);
       return true;
     }

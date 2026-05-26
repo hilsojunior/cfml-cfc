@@ -6,7 +6,8 @@ import { Parameter, namedParameterPattern } from "../entities/parameter";
 import { getVariableScopePrefixPattern, Scope, unscopedPrecedence } from "../entities/scope";
 import { constructSignatureLabelParamsPrefix, getSignatureParamsLabelOffsetTuples, Signature } from "../entities/signature";
 import { getFunctionFromPrefix, isUserFunctionVariable, UserFunction, UserFunctionVariable, variablesToUserFunctions } from "../entities/userFunction";
-import { collectDocumentVariableAssignments, Variable } from "../entities/variable";
+import { MemberFunction } from "../entities/globals";
+import { collectDocumentVariableAssignments, getBestMatchingVariable, getVariableExpressionPrefixPattern, getMatchingVariables, Variable } from "../entities/variable";
 import { BackwardIterator, getPrecedingIdentifierRange, isContinuingExpression, getStartSigPosition as findStartSigPosition, getClosingPosition } from "../utils/contextUtil";
 import { DocumentPositionStateContext, getDocumentPositionStateContext } from "../utils/documentUtil";
 import { equalsIgnoreCase, textToMarkdownString } from "../utils/textUtil";
@@ -90,6 +91,45 @@ export default class CFMLSignatureHelpProvider implements SignatureHelpProvider 
       // Global function
       if (!isContinuingExpression(startIdentPositionPrefix)) {
         entry = cachedEntity.getGlobalFunction(lowerIdent);
+      }
+
+      // Member function
+      if (!entry && isContinuingExpression(startIdentPositionPrefix)) {
+        const varPrefixMatch: RegExpExecArray = getVariableExpressionPrefixPattern().exec(startIdentPositionPrefix);
+        if (varPrefixMatch) {
+          const varScope: string = varPrefixMatch[2];
+          const varQuote: string = varPrefixMatch[3];
+          const varName: string = varPrefixMatch[4];
+
+          const allDocumentVariableAssignments: Variable[] = collectDocumentVariableAssignments(documentPositionStateContext);
+
+          const documentUri = document.uri;
+          let allVariableAssignments = allDocumentVariableAssignments;
+          const applicationDocVariables: Variable[] = cachedEntity.getApplicationVariables(documentUri);
+          if (applicationDocVariables) {
+            allVariableAssignments = allVariableAssignments.concat(applicationDocVariables.filter((variable: Variable) => {
+              return getMatchingVariables(allVariableAssignments, variable.identifier, variable.scope).length === 0;
+            }));
+          }
+          const serverDocVariables: Variable[] = cachedEntity.getServerVariables(documentUri);
+          if (serverDocVariables) {
+            allVariableAssignments = allVariableAssignments.concat(serverDocVariables.filter((variable: Variable) => {
+              return getMatchingVariables(allVariableAssignments, variable.identifier, variable.scope).length === 0;
+            }));
+          }
+
+          const scopeVal: Scope = varScope && !varQuote ? Scope.valueOf(varScope) : undefined;
+          const foundVar: Variable = getBestMatchingVariable(allVariableAssignments, varName, scopeVal);
+          if (foundVar) {
+            const memberFunctions = cachedEntity.getMemberFunctions(foundVar.dataType);
+            const memberFunc = memberFunctions.find((func: MemberFunction) => {
+              return equalsIgnoreCase(func.name, lowerIdent);
+            });
+            if (memberFunc) {
+              entry = memberFunc;
+            }
+          }
+        }
       }
 
       // Check user functions

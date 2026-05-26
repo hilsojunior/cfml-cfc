@@ -8,7 +8,9 @@ import { cssDataManager, getEntryDescription as getCSSEntryDescription, cssWordR
 import { cssPropertyPattern } from "../entities/css/property";
 import { DataType } from "../entities/dataType";
 import { constructSyntaxString, Function, getFunctionSuffixPattern } from "../entities/function";
-import { GlobalFunction, GlobalTag, globalTagSyntaxToScript } from "../entities/globals";
+import { GlobalFunction, GlobalTag, MemberFunction, globalTagSyntaxToScript } from "../entities/globals";
+import { Scope } from "../entities/scope";
+import { collectDocumentVariableAssignments, getBestMatchingVariable, getVariableExpressionPrefixPattern, getMatchingVariables, Variable } from "../entities/variable";
 import { ITagData as HTMLTagData } from "../entities/html/htmlLanguageTypes";
 import { getTag as getHTMLTag, isKnownTag as isKnownHTMLTag } from "../entities/html/languageFacts";
 import { constructParameterLabel, getParameterName, Parameter } from "../entities/parameter";
@@ -132,6 +134,46 @@ export default class CFMLHoverProvider implements HoverProvider {
         if (!documentPositionStateContext.isContinuingExpression && cachedEntity.isGlobalFunction(currentWord)) {
           definition = this.functionToHoverProviderItem(cachedEntity.getGlobalFunction(lowerCurrentWord));
           return this.createHover(definition);
+        }
+
+        // Member function
+        if (documentPositionStateContext.isContinuingExpression) {
+          const varPrefixMatch: RegExpExecArray = getVariableExpressionPrefixPattern().exec(docPrefix);
+          if (varPrefixMatch) {
+            const varScope: string = varPrefixMatch[2];
+            const varQuote: string = varPrefixMatch[3];
+            const varName: string = varPrefixMatch[4];
+
+            const allDocumentVariableAssignments: Variable[] = collectDocumentVariableAssignments(documentPositionStateContext);
+
+            const documentUri = document.uri;
+            let allVariableAssignments = allDocumentVariableAssignments;
+            const applicationDocVariables: Variable[] = cachedEntity.getApplicationVariables(documentUri);
+            if (applicationDocVariables) {
+              allVariableAssignments = allVariableAssignments.concat(applicationDocVariables.filter((variable: Variable) => {
+                return getMatchingVariables(allVariableAssignments, variable.identifier, variable.scope).length === 0;
+              }));
+            }
+            const serverDocVariables: Variable[] = cachedEntity.getServerVariables(documentUri);
+            if (serverDocVariables) {
+              allVariableAssignments = allVariableAssignments.concat(serverDocVariables.filter((variable: Variable) => {
+                return getMatchingVariables(allVariableAssignments, variable.identifier, variable.scope).length === 0;
+              }));
+            }
+
+            const scopeVal: Scope = varScope && !varQuote ? Scope.valueOf(varScope) : undefined;
+            const foundVar: Variable = getBestMatchingVariable(allVariableAssignments, varName, scopeVal);
+            if (foundVar) {
+              const memberFunctions = cachedEntity.getMemberFunctions(foundVar.dataType);
+              const memberFunc = memberFunctions.find((func: MemberFunction) => {
+                return equalsIgnoreCase(func.name, lowerCurrentWord);
+              });
+              if (memberFunc) {
+                definition = this.functionToHoverProviderItem(memberFunc);
+                return this.createHover(definition);
+              }
+            }
+          }
         }
 
         // User function

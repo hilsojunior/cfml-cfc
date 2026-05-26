@@ -2,7 +2,7 @@
   "name": "vscode-cfml",
   "displayName": "CFML",
   "description": "CFML language",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "preview": true,
   "author": "KamasamaK",
   "publisher": "KamasamaK",
